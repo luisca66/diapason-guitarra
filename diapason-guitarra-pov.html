@@ -718,13 +718,98 @@ const NFRETS = 12; // frets 0–12
 
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  AUDIO
+//  AUDIO  (Web Audio API — samples precargados, decodificados bajo demanda)
 // ══════════════════════════════════════════════════════════════════════════════
+
+// iOS 17+: sonar aunque el switch de silencio esté activado (como hacía <audio>)
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+
+const AC = window.AudioContext || window.webkitAudioContext;
+const audioCtx = AC ? new AC() : null;
+
+const FEEDBACK_URLS = [BASE + 'acierto.mp3', BASE + 'error.mp3'];
+
+// Compressed MP3 bytes for every sample (~120 KB each, ~10 MB total).
+// Decoded buffers are ~2.5 MB each, so only a few are kept at once (LRU).
+const rawCache = new Map();   // url → Promise<ArrayBuffer|null>
+const decoded  = new Map();   // url → Promise<AudioBuffer|null>, oldest first
+const MAX_DECODED = 12;
+const PINNED = new Set(FEEDBACK_URLS);
 
 let audioEnabled = false;
 
-// First click anywhere unlocks autoplay
-document.addEventListener('pointerdown', () => { audioEnabled = true; }, { once: true });
+function fetchRaw(url) {
+  if (!rawCache.has(url)) {
+    rawCache.set(url, fetch(url)
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .catch(err => {
+        console.warn('[audio] no se pudo descargar', url, err);
+        rawCache.delete(url); // allow a retry later
+        return null;
+      }));
+  }
+  return rawCache.get(url);
+}
+
+function decodeUrl(url) {
+  if (decoded.has(url)) {
+    const p = decoded.get(url);
+    decoded.delete(url);
+    decoded.set(url, p); // mark as most recently used
+    return p;
+  }
+  const p = fetchRaw(url)
+    .then(raw => {
+      if (!raw) throw new Error('sin datos');
+      // decodeAudioData detaches its input, so decode a copy; callback form for older Safari
+      return new Promise((res, rej) => audioCtx.decodeAudioData(raw.slice(0), res, rej));
+    })
+    .catch(err => {
+      console.warn('[audio] no se pudo decodificar', url, err);
+      if (decoded.get(url) === p) decoded.delete(url);
+      return null;
+    });
+  decoded.set(url, p);
+  for (const key of decoded.keys()) {
+    if (decoded.size <= MAX_DECODED) break;
+    if (!PINNED.has(key)) decoded.delete(key);
+  }
+  return p;
+}
+
+// Download every sample in the background, a few at a time so the note
+// the player needs right now isn't stuck behind 80 other requests.
+function preloadSamples() {
+  if (!audioCtx) return;
+  FEEDBACK_URLS.forEach(decodeUrl);
+  const urls = [];
+  for (let s = 0; s < SFOLDER.length; s++)
+    for (let f = 0; f <= NFRETS; f++)
+      urls.push(sampleUrl(s, f));
+  let i = 0;
+  const worker = () => (i < urls.length ? fetchRaw(urls[i++]).then(worker) : null);
+  for (let k = 0; k < 4; k++) worker();
+}
+
+// Decode a note ahead of time so it plays instantly when its round comes up
+function primeNote(s, f) {
+  if (audioCtx) decodeUrl(sampleUrl(s, f));
+}
+
+// Browsers only allow audio to start from a user gesture. Not { once: true }:
+// iOS suspends the context when the app goes to background or a call comes in.
+function unlockAudio() {
+  audioEnabled = true;
+  if (!audioCtx || audioCtx.state === 'running') return;
+  audioCtx.resume().catch(() => {});
+  // Older iOS also needs a sound started inside the gesture
+  const src = audioCtx.createBufferSource();
+  src.buffer = audioCtx.createBuffer(1, 1, 22050);
+  src.connect(audioCtx.destination);
+  src.start(0);
+}
+['pointerdown', 'touchend', 'keydown'].forEach(ev =>
+  document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
 
 /**
  * Build the URL for a given string + fret.
@@ -739,20 +824,40 @@ function sampleUrl(s, f) {
   return BASE + encodeURIComponent(SFOLDER[s]) + '/' + encodeURIComponent(file);
 }
 
-function playUrl(url, vol = 1) {
-  try {
-    const a = new Audio(url);
-    a.volume = vol;
-    a.play().catch(() => {});
-  } catch (e) {}
+function playBuffer(buf, vol) {
+  const src  = audioCtx.createBufferSource();
+  const gain = audioCtx.createGain();
+  src.buffer = buf;
+  gain.gain.value = vol;
+  src.connect(gain);
+  gain.connect(audioCtx.destination);
+  src.start(0);
+}
+
+// maxWait (ms): skip the sound if it isn't ready in time, so it never plays late
+function playUrl(url, vol = 1, maxWait = Infinity) {
+  if (!audioCtx) {
+    // Fallback for browsers without Web Audio
+    try {
+      const a = new Audio(url);
+      a.volume = vol;
+      a.play().catch(() => {});
+    } catch (e) {}
+    return;
+  }
+  if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+  const t0 = performance.now();
+  decodeUrl(url).then(buf => {
+    if (buf && performance.now() - t0 <= maxWait) playBuffer(buf, vol);
+  });
 }
 
 function playNote(s, f) {
-  if (audioEnabled) playUrl(sampleUrl(s, f));
+  if (audioEnabled) playUrl(sampleUrl(s, f), 1, 1500);
 }
 
 function playFeedback(ok) {
-  if (audioEnabled) playUrl(BASE + (ok ? 'acierto.mp3' : 'error.mp3'), 0.65);
+  if (audioEnabled) playUrl(BASE + (ok ? 'acierto.mp3' : 'error.mp3'), 0.65, 500);
 }
 
 function replayNote() {
@@ -763,6 +868,8 @@ function replayNote() {
   btn.classList.add('ringing');
   playUrl(sampleUrl(curS, curF));
 }
+
+preloadSamples();
 
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1620,6 +1727,7 @@ function nextQ() {
 
   // New position from shuffle bag (no repeats until all visited)
   [curS, curF] = pickFromBag();
+  if (bag.length) primeNote(...bag[bag.length - 1]); // next round's note
   done = false;
 
   document.getElementById('q-str').textContent  = curS + 1;

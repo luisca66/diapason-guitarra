@@ -10,3 +10,5 @@ captures/
 *.keystore
 Thumbs.db
 Desktop.ini
+
+.vercel

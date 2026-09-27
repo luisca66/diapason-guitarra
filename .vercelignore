@@ -1,0 +1,5 @@
+# Only the static web app is deployed
+*
+!index.html
+!diapason-guitarra.html
+!diapason-guitarra-pov.html
