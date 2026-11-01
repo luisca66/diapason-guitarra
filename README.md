@@ -6,7 +6,19 @@ Entrenador de notas de guitarra en HTML, CSS y JavaScript, pensado para abrirse 
 
 - `index.html`: entrada para GitHub Pages.
 - `diapason-guitarra.html`: app principal.
+- `diapason-guitarra-pov.html`: la misma app, conservada para que siga funcionando esa URL.
+- `scripts/sincronizar-desde-website.mjs`: regenera los dos HTML desde el website.
 - `iniciar-servidor-celular.bat`: servidor local rapido para probar en celular dentro de la misma red.
+
+## De donde sale la app
+
+El codigo fuente vive en el website, en `apps-src/diapason`: vista plana, vista desde el guitarrista, Clasico y Time Attack. Los HTML de este repo son el resultado de compilarlo, asi que no se editan a mano. Para traer los cambios del website:
+
+```powershell
+node scripts/sincronizar-desde-website.mjs
+```
+
+Agrega `?lang=en` a la URL para ver la app en ingles.
 
 ## Publicar en GitHub Pages
 
