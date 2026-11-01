@@ -38,7 +38,7 @@
 	}
 })();
 //#endregion
-//#region apps-src/diapason/src/i18n.ts
+//#region src/i18n.ts
 var english = new URLSearchParams(location.search).get("lang") === "en";
 var words = {
 	"Diapasón": "Fretboard",
@@ -101,7 +101,7 @@ function translatePage() {
 	});
 }
 //#endregion
-//#region apps-src/diapason/src/engine.js
+//#region src/engine.js
 var BASE = "https://pub-905d3540e35b4c49bb36ccc2d2d99752.r2.dev/";
 var NOTES_SHARP = [
 	"C",
@@ -148,12 +148,12 @@ var OPEN_IDX = [
 	4
 ];
 var SNAMES = [
-	"e",
-	"B",
-	"G",
-	"D",
-	"A",
-	"E"
+	"1",
+	"2",
+	"3",
+	"4",
+	"5",
+	"6"
 ];
 var SFOLDER = [
 	"E String high",
@@ -705,7 +705,7 @@ Object.assign(window, {
 	handlePrimaryAction
 });
 //#endregion
-//#region apps-src/diapason/src/geometry.ts
+//#region src/geometry.ts
 var dot = (a, b) => a.reduce((v, n, i) => v + n * b[i], 0);
 var sub = (a, b) => [
 	a[0] - b[0],
@@ -1011,14 +1011,7 @@ function draw(canvas, active, preview = null) {
 		c.fillStyle = "#f1e6d0";
 		c.font = `${15400 / w}px Arial`;
 		c.textAlign = "right";
-		c.fillText([
-			"1 · E",
-			"2 · B",
-			"3 · G",
-			"4 · D",
-			"5 · A",
-			"6 · E"
-		][s], label.x, label.y);
+		c.fillText(String(s + 1), label.x, label.y);
 	}
 	for (const [pos, color] of [[preview, "#f1e3c6"], [active, "#f3c94f"]]) {
 		if (!pos) continue;
@@ -1037,7 +1030,7 @@ function draw(canvas, active, preview = null) {
 	}
 }
 //#endregion
-//#region apps-src/diapason/src/main.ts
+//#region src/main.ts
 translatePage();
 var select = document.querySelector("#view");
 var pov = document.querySelector("#pov");
