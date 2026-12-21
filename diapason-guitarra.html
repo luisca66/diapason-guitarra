@@ -5,9 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Diapasón — Entrenador de Notas</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <script type="module">
-//#region \0vite/modulepreload-polyfill.js
+// \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
 	if (relList && relList.supports && relList.supports("modulepreload")) return;
@@ -37,8 +37,7 @@
 		fetch(link.href, fetchOpts);
 	}
 })();
-//#endregion
-//#region src/i18n.ts
+// C:/Users/Luis/Documents/Claude Cowork/nuevo_website/storm-studios/StormStudios/apps-src/diapason/src/i18n.ts
 var english = new URLSearchParams(location.search).get("lang") === "en";
 var words = {
 	"Diapasón": "Fretboard",
@@ -100,9 +99,8 @@ function translatePage() {
 		}
 	});
 }
-//#endregion
-//#region src/engine.js
-var BASE = "https://pub-905d3540e35b4c49bb36ccc2d2d99752.r2.dev/";
+// C:/Users/Luis/Documents/Claude Cowork/nuevo_website/storm-studios/StormStudios/apps-src/diapason/src/engine.js
+var BASE = "https://musica.stormstudios.com.mx/";
 var NOTES_SHARP = [
 	"C",
 	"C#",
@@ -704,51 +702,18 @@ Object.assign(window, {
 	setMode,
 	handlePrimaryAction
 });
-//#endregion
-//#region src/geometry.ts
-var dot = (a, b) => a.reduce((v, n, i) => v + n * b[i], 0);
-var sub = (a, b) => [
-	a[0] - b[0],
-	a[1] - b[1],
-	a[2] - b[2]
-];
-var norm = (a) => a.map((n) => n / Math.hypot(...a));
-var cross = (a, b) => [
-	a[1] * b[2] - a[2] * b[1],
-	a[2] * b[0] - a[0] * b[2],
-	a[0] * b[1] - a[1] * b[0]
-];
-var eye = [
-	470,
-	230,
-	260
-];
-var forward = norm(sub([
-	160,
-	0,
-	0
-], eye));
-var right = norm(cross(forward, [
-	0,
-	0,
-	-1
-]));
-var up = cross(right, forward);
-var H = 460;
-var fret = (n) => 650 * (1 - Math.pow(2, -n / 12));
+// C:/Users/Luis/Documents/Claude Cowork/nuevo_website/storm-studios/StormStudios/apps-src/diapason/src/geometry.ts
+var sceneWidth = 1800;
+var frameWidth = 1100;
+var fret = (n) => 650 * (1 - 2 ** (-n / 12));
 var width = (x) => 52 + 10 * x / 325;
 var stringY = (s, x) => (s - 2.5) * (43 + 14 * x / 650) / 5;
-var positionX = (f) => f === 0 ? -10 : fret(f - 1) + (fret(f) - fret(f - 1)) * .64;
+var positionX = (f) => f === 0 ? -12 : fret(f - 1) + (fret(f) - fret(f - 1)) * .56;
 function project(x, y, z = 0) {
-	const v = sub([
-		x,
-		y,
-		z
-	], eye), depth = dot(v, forward);
-	const u = 1500 * dot(v, right) / depth, w = -1500 * dot(v, up) / depth, roll = 48 * Math.PI / 180;
+	const depth = 1 - 48e-5 * x - 85e-5 * y - 9e-4 * z;
 	return {
-		x: 480 + .75 * (u * Math.cos(roll) - w * Math.sin(roll)),
-		y: H - (200 + .75 * (u * Math.sin(roll) + w * Math.cos(roll)))
+		x: 225 + (1.43 * x - 1.08 * y + .55 * z) / depth,
+		y: 303 + (-.325 * x + 2.88 * y - 1.48 * z) / depth
 	};
 }
 var position = (s, f) => project(positionX(f), stringY(s, positionX(f)), 3);
@@ -774,30 +739,38 @@ function hitPosition(p) {
 	return null;
 }
 var STRING_DIAMETERS = [
-	1.5,
-	2.1,
-	2.8,
-	3.7,
-	4.5,
-	5.3
+	1.8,
+	2.15,
+	2.5,
+	3.2,
+	3.9,
+	4.5
 ];
 function stringLabels(viewportWidth) {
-	const spacing = Math.max(24, 22e3 / viewportWidth);
+	const spacing = Math.max(26, 20 * frameWidth / viewportWidth);
 	return Array.from({ length: 6 }, (_, s) => ({
 		s,
 		label: {
-			x: 115,
-			y: 290 - (2.5 - s) * spacing
+			x: 22,
+			y: 310 - (2.5 - s) * spacing
 		},
 		anchor: project(-22, stringY(s, -22), 3)
 	}));
 }
-function draw(canvas, active, preview = null) {
+// C:/Users/Luis/Documents/Claude Cowork/nuevo_website/storm-studios/StormStudios/apps-src/diapason/src/instrument.ts
+function drawInstrument(canvas, w, h) {
 	const c = canvas.getContext("2d");
-	const dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight;
-	canvas.width = w * dpr;
-	canvas.height = h * dpr;
-	c.scale(w * dpr / 1100, h * dpr / 460);
+	canvas.width = w;
+	canvas.height = h;
+	const scale = canvas.width / sceneWidth;
+	c.scale(scale, canvas.height / 626);
+	c.translate(0, 166);
+	const P = project, tau = Math.PI * 2;
+	const ramp = (g, colors) => {
+		colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
+		return g;
+	};
+	const tint = (a, b, ...colors) => ramp(c.createLinearGradient(a.x, a.y, b.x, b.y), colors);
 	const line = (a, b, color, size = 1) => {
 		c.beginPath();
 		c.moveTo(a.x, a.y);
@@ -806,231 +779,321 @@ function draw(canvas, active, preview = null) {
 		c.lineWidth = size;
 		c.stroke();
 	};
-	const polygon = (points, fill) => {
+	function path(points) {
 		c.beginPath();
-		points.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y));
+		points.forEach(({ x, y }, i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
 		c.closePath();
-		c.fillStyle = fill;
+	}
+	function fill(points, color, outline, size = 1) {
+		path(points);
+		c.fillStyle = color;
+		c.fill();
+		if (outline) {
+			c.strokeStyle = outline;
+			c.lineWidth = size;
+			c.stroke();
+		}
+	}
+	const rect = (x, y, w, h, z) => [
+		P(x, y, z),
+		P(x + w, y, z),
+		P(x + w, y + h, z),
+		P(x, y + h, z)
+	];
+	const oval = (x, y, rx, ry, z) => Array.from({ length: 96 }, (_, i) => P(x + rx * Math.cos(i * tau / 96), y + ry * Math.sin(i * tau / 96), z));
+	const pearl = (p, r) => {
+		c.beginPath();
+		c.arc(p.x, p.y, r, 0, tau);
+		c.fillStyle = ramp(c.createRadialGradient(p.x - r * .36, p.y - r * .4, 0, p.x, p.y, r), [
+			"#fffde6",
+			"#e7d4a7",
+			"#989180",
+			"#fff3cb"
+		]);
 		c.fill();
 	};
-	const board = (z) => [
-		project(0, -26, z),
-		project(345, -width(345) / 2, z),
-		project(345, width(345) / 2, z),
-		project(0, 26, z)
-	];
-	const bg = c.createRadialGradient(800, 280, 20, 550, 230, 700);
-	bg.addColorStop(0, "#44352b");
-	bg.addColorStop(.55, "#201b18");
-	bg.addColorStop(1, "#100e0d");
-	c.fillStyle = bg;
-	c.fillRect(0, 0, 1100, 460);
-	const body = c.createLinearGradient(800, H, 1100, 60);
-	body.addColorStop(0, "#b57e43");
-	body.addColorStop(.5, "#80522d");
-	body.addColorStop(1, "#d7a366");
-	const bodyPts = [];
-	for (let i = 0; i < 70; i++) {
-		const a = i / 69 * Math.PI * 2;
-		bodyPts.push(project(490 + 150 * Math.cos(a), 140 * Math.sin(a), -13));
+	function grain(shape, x0, x1, radius, z, opacity) {
+		c.save();
+		path(shape);
+		c.clip();
+		c.globalAlpha = opacity;
+		let seed = 181;
+		const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+		for (let y = -radius; y < radius; y += .4) {
+			const phase = random() * tau;
+			c.beginPath();
+			for (let x = x0; x <= x1 + 6; x += 6) {
+				const dy = .35 * Math.sin(x * .031 + y * .54) + .17 * Math.cos(x * .053 + phase) + random() * .14;
+				const p = P(x, y + dy, z);
+				c.lineTo(p.x, p.y);
+			}
+			c.strokeStyle = random() > .52 ? "#ffcc82" : "#1b0906";
+			c.lineWidth = .3 + random() * .95;
+			c.stroke();
+		}
+		c.restore();
 	}
-	polygon(bodyPts, body);
-	for (let i = 0; i < 45; i++) {
-		const y = -135 + i * 6;
-		line(project(360, y, -12), project(600, y, -12), "#2d190b18", 1);
-	}
-	polygon([
-		project(-90, -31, -4),
-		project(0, -26, -4),
-		project(0, 26, -4),
-		project(-90, 31, -4)
-	], "#68422b");
-	for (const y of [-17, 17]) polygon([
-		project(-78, y - 5, -3),
-		project(-18, y - 5, -3),
-		project(-18, y + 5, -3),
-		project(-78, y + 5, -3)
-	], "#171311");
-	for (const x of [
-		-68,
-		-47,
-		-27
-	]) for (const y of [-17, 17]) line(project(x, y - 5, -2), project(x, y + 5, -2), "#cfbb94", 3);
+	c.fillStyle = ramp(c.createRadialGradient(530, 140, 0, 570, 200, 630), [
+		"#473228",
+		"#281c17",
+		"#100c0b",
+		"#080605"
+	]);
+	c.fillRect(0, -166, sceneWidth, 626);
+	const top = -12;
+	const soundboard = Array.from({ length: 200 }, (_, i) => {
+		const a = i * tau / 200;
+		const x = 568 + 243 * Math.cos(a);
+		const waist = 1 - .35 * Math.exp(-(((x - 510) / 65) ** 2));
+		return P(x, 191 * Math.sin(a) * waist, top);
+	});
 	c.save();
 	c.shadowColor = "#000b";
-	c.shadowBlur = 22;
-	c.shadowOffsetY = 20;
-	polygon(board(-8), "#18100c");
+	c.shadowBlur = 30 * scale;
+	c.shadowOffsetY = 22 * scale;
+	fill(soundboard, "#492318", "#30150e", 20);
 	c.restore();
-	polygon([
-		project(0, 26, 0),
-		project(345, width(345) / 2, 0),
-		project(345, width(345) / 2, -12),
-		project(0, 26, -12)
-	], "#61412e");
-	line(project(0, 26, -6), project(345, width(345) / 2, -6), "#956749", 1);
-	const wood = c.createLinearGradient(350, 370, 850, 110);
-	wood.addColorStop(0, "#211a17");
-	wood.addColorStop(.45, "#49352a");
-	wood.addColorStop(.65, "#2b201b");
-	wood.addColorStop(1, "#171312");
-	polygon(board(0), wood);
-	c.save();
-	c.beginPath();
-	board(0).forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y));
-	c.closePath();
-	c.clip();
-	for (let i = 0; i < 190; i++) {
-		const y = -35 + i * .38;
-		c.beginPath();
-		for (let x = 0; x <= 350; x += 5) {
-			const p = project(x, y + Math.sin(x * .027 + i * 1.7) * .18 + Math.sin(x * .008 + i) * .5, 0);
-			x ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y);
-		}
-		c.strokeStyle = i % 3 ? "#d7985820" : "#05040366";
-		c.lineWidth = i % 5 === 0 ? 1.2 : .5;
-		c.stroke();
+	fill(soundboard, tint(P(345, -60), P(630, 85), "#a75e27", "#eab36a", "#ffda91", "#cd8a44", "#a55d26"), "#ffe2a1", 9);
+	grain(soundboard, 325, 805, 128, top, .095);
+	path(soundboard);
+	c.strokeStyle = "#542812";
+	c.lineWidth = 2;
+	c.stroke();
+	for (const [r, color] of [
+		[67, "#522713"],
+		[66, "#f7cd83"],
+		[65, "#241416"],
+		[63, "#bd612b"],
+		[62, "#301c14"],
+		[57, "#f1b357"],
+		[56, "#28170f"],
+		[54, "#ffda87"],
+		[53, "#402415"],
+		[51, "#130806"]
+	]) fill(oval(478, 0, r, r, top), color);
+	for (let i = 0; i < 128; i++) {
+		const a = tau * i / 128;
+		const tile = (r, b) => P(478 + r * Math.cos(b), r * Math.sin(b), top);
+		fill([
+			tile(57, a),
+			tile(59.5, a + .023),
+			tile(62, a),
+			tile(59.5, a - .023)
+		], i % 2 ? "#f4c77b" : "#b04f23");
 	}
+	fill(oval(480, 0, 49, 49, top), tint(P(455, -14), P(502, 28), "#080504", "#140a06", "#44200c"));
+	const bridge = rect(640, -77, 30, 154, -5);
+	c.save();
+	c.shadowColor = "#411700ab";
+	c.shadowBlur = 10 * scale;
+	c.shadowOffsetY = 7 * scale;
+	fill(rect(640, -77, 30, 154, top), "#51230f");
 	c.restore();
-	line(project(0, 26, .1), project(345, width(345) / 2, .1), "#c3976870", 1.4);
+	fill(bridge, tint(P(640, 0), P(670, 0), "#633821", "#2a1610", "#452318"), "#341b0c", 2);
+	grain(bridge, 640, 670, 78, -5, .15);
+	fill(rect(645, -35, 23, 70, -1), "#25120c", "#8f5c38", 2);
+	fill(rect(649, -32, 2, 64, 3), "#ffeeca", "#ccb690");
+	fill(rect(660, -34, 8, 68, 1), "#69371d", "#d89856", 1.4);
+	for (const x of [661, 667]) line(P(x, -34, 1), P(x, 34, 1), "#f5d292", 1.6);
+	for (let y = -33; y < 34; y += 2.5) fill([
+		P(662, y, 1),
+		P(664, y + 1, 1),
+		P(666, y, 1),
+		P(664, y - 1, 1)
+	], "#d8af70");
+	const head = (z) => [
+		[-111, -28],
+		[-105, -32],
+		[-20, -28],
+		[0, -26],
+		[0, 26],
+		[-20, 28],
+		[-105, 32],
+		[-111, 28],
+		[-108, 14],
+		[-115, 0],
+		[-108, -14]
+	].map(([x, y]) => P(x, y, z));
+	fill(head(-11), "#35180e");
+	fill(head(-2), tint(P(-100, -30), P(-100, 30), "#4b2316", "#97522e", "#5e2f1c", "#32170f"), "#ba8150", 1.5);
+	grain(head(-2), -115, 0, 34, -2, .14);
+	const roller = [
+		-36,
+		-62,
+		-88
+	];
+	for (const side of [-1, 1]) {
+		const y = side * 16;
+		fill(rect(-97, y - 6, 73, 12, -1), "#160c08", "#c58c59", 1.3);
+		for (const x of roller) {
+			const a = P(x, y - 6, -1), b = P(x, y + 6, -1);
+			line(a, b, "#5c4428", 11);
+			line(a, b, tint(a, b, "#a89a79", "#fff5d6", "#ccb486"), 8);
+			line(P(x - 1, y - 6, -1), P(x - 1, y + 6, -1), "#fff9dc", 1.5);
+			for (let j = -2; j <= 2; j++) line(P(x - 3, y + j * .95, 0), P(x + 3, y + j * .95, 0), "#544135", 1);
+			line(P(x, side * 28, -4), P(x, side * 36, -4), "#ad7931", 5);
+			pearl(P(x, side * 26, -1), 4);
+			fill(oval(x, side * 37, 7, 2.6, -4), tint(P(x - 7, side * 37), P(x + 7, side * 37), "#867451", "#ffefcb", "#dec189"), "#594129");
+		}
+	}
+	const board = (z) => [
+		P(0, -26, z),
+		P(424, -width(424) / 2, z),
+		P(424, width(424) / 2, z),
+		P(0, 26, z)
+	];
+	c.save();
+	c.shadowColor = "#000d";
+	c.shadowBlur = 24 * scale;
+	c.shadowOffsetY = 22 * scale;
+	fill(board(-10), "#211009");
+	c.restore();
+	fill([
+		P(0, 26),
+		P(424, width(424) / 2),
+		P(424, width(424) / 2, -11),
+		P(0, 26, -11)
+	], tint(P(0, 26), P(330, 31), "#4d2315", "#97532b", "#512819"));
+	for (const [z, color, size] of [
+		[
+			-6,
+			"#261611",
+			4
+		],
+		[
+			-5,
+			"#deb781",
+			1.6
+		],
+		[
+			-1,
+			"#986e48",
+			2
+		]
+	]) line(P(0, 26, z), P(424, width(424) / 2, z), color, size);
+	fill(board(0), tint(P(146, -28), P(160, 28), "#201411", "#533226", "#392119", "#5c3826", "#2a1914"), "#b7895b", 1.5);
+	grain(board(0), 0, 425, 34, 0, .17);
 	for (const f of [
 		3,
 		5,
 		7,
 		9,
-		12
+		12,
+		15,
+		17
 	]) {
-		const x = positionX(f);
-		for (const y of f === 12 ? [-9, 9] : [0]) {
-			const p = project(x, y, .1);
-			c.beginPath();
-			c.ellipse(p.x, p.y, 3.2, 2.2, .35, 0, Math.PI * 2);
-			c.fillStyle = "#c8bd9c8a";
-			c.fill();
-		}
-		const p = project(x, width(x) / 2, -4);
-		c.beginPath();
-		c.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
-		c.fillStyle = "#e6d4ab";
-		c.fill();
+		const x = (fret(f - 1) + fret(f)) / 2;
+		for (const y of f === 12 ? [-10, 10] : [0]) fill(oval(x, y, 3, 1.95, .1), tint(P(x - 3, y - 2), P(x + 3, y + 2), "#a1977b", "#fff2cc", "#bbad91"), "#20140d", 1.3);
+		pearl(P(x, width(x) / 2, -4), 2.3);
 	}
-	for (let f = 0; f <= 12; f++) {
-		const x = fret(f), a = project(x, -width(x) / 2, .6), b = project(x, width(x) / 2, .6);
-		line({
-			x: a.x + 1,
-			y: a.y - 2
-		}, {
-			x: b.x + 1,
-			y: b.y - 2
-		}, "#0009", f ? 4 : 7);
-		const metal = c.createLinearGradient(a.x, a.y, b.x, b.y);
-		metal.addColorStop(0, "#8b8171");
-		metal.addColorStop(.2, "#fff5d9");
-		metal.addColorStop(.45, "#a49d93");
-		metal.addColorStop(.7, "#eae6da");
-		metal.addColorStop(1, "#6b6862");
-		c.beginPath();
-		c.moveTo(a.x, a.y);
-		c.lineTo(b.x, b.y);
-		c.strokeStyle = f ? metal : "#e6d7b6";
-		c.lineWidth = f ? 2.5 : 6;
-		c.stroke();
-		const p = project(f === 0 ? -10 : positionX(f), -width(x) / 2 - 11);
-		c.fillStyle = "#e0d0b6";
-		c.font = "12px Arial";
-		c.textAlign = "center";
-		c.fillText(String(f), p.x, p.y);
+	for (let f = 0; f <= 18; f++) {
+		const x = fret(f), half = width(x) / 2;
+		const a = P(x, -half, .6), b = P(x, half, .6);
+		line(P(x + 1, -half), P(x + 1, half), "#130804bf", f ? 6 : 10);
+		if (f === 0) fill(rect(-3.5, -26, 4, 52, 2.6), tint(a, b, "#baaa84", "#fff6d9", "#ebdbb3"), "#f7e7c2", 1.4);
+		else {
+			line(a, b, tint(a, b, "#696056", "#ffefd0", "#a5927e", "#ede6d7", "#81786f"), 4);
+			line(P(x - .65, -half, 1), P(x - .65, half, 1), "#fff8dfcc", 1.1);
+			pearl(b, 2.1);
+		}
 	}
 	for (let s = 0; s < 6; s++) {
-		const a = project(-22, stringY(s, -22), 3), b = project(350, stringY(s, 350), 3);
-		const len = Math.hypot(b.x - a.x, b.y - a.y), tx = (b.x - a.x) / len, ty = (b.y - a.y) / len;
-		const nx = -ty, ny = tx, thickness = STRING_DIAMETERS[s];
-		const offset = (p, n) => ({
-			x: p.x + nx * n,
-			y: p.y + ny * n
+		const a = P(0, stringY(s, 0), 3), b = P(650, stringY(s, 650), 3);
+		const spool = P(roller[Math.min(s, 5 - s)], s < 3 ? -16 : 16, 0);
+		const end = P(665, stringY(s, 650), 2);
+		const size = STRING_DIAMETERS[s];
+		const bass = s >= 3;
+		const shifted = (p, y) => ({
+			x: p.x,
+			y: p.y + y
 		});
-		c.save();
-		c.shadowColor = "#0009";
-		c.shadowBlur = 2;
-		line(project(-22, stringY(s, -22) + 1, 0), project(350, stringY(s, 350) + 1, 0), "#0008", thickness * .9);
-		c.restore();
-		for (let i = 0; i < 24; i++) {
-			const t = i / 24, t1 = (i + 1) / 24;
-			const start = {
-				x: a.x + tx * len * t,
-				y: a.y + ty * len * t
-			}, end = {
-				x: a.x + tx * len * t1,
-				y: a.y + ty * len * t1
-			};
-			const diameter = thickness * (.72 + .4 * t);
-			if (s >= 3) {
-				line(start, end, "#4c4b47", diameter);
-				line(offset(start, -diameter * .12), offset(end, -diameter * .12), "#b7b4a6", diameter * .72);
-				line(offset(start, -diameter * .28), offset(end, -diameter * .28), "#fff0cf", diameter * .2);
-			} else {
-				line(start, end, "#d5e3df48", diameter);
-				line(offset(start, diameter * .28), offset(end, diameter * .28), "#b6b9ac70", diameter * .22);
-				line(offset(start, -diameter * .28), offset(end, -diameter * .28), "#fff9e5b0", Math.max(.4, diameter * .2));
-			}
-		}
-		if (s >= 3) for (let distance = 0; distance < len; distance += 2.6) {
-			const r = thickness * (.72 + .4 * (distance / len)) * .48;
-			const p = {
-				x: a.x + tx * distance,
-				y: a.y + ty * distance
-			};
+		line(spool, a, "#e5d7b7", size * .58);
+		line(b, end, "#fff2c8", size);
+		line(end, P(668, stringY(s, 650) + .6, 2), "#fff5da", size * .85);
+		line(P(668, stringY(s, 650) + .6, 2), P(661, stringY(s, 650) - 1.2, 2), "#f1dbad", size * .68);
+		pearl(end, 3.1);
+		line(shifted(a, 5), shifted(b, 6), "#10080599", size + 1);
+		line(a, b, bass ? "#35291f" : "#1e1916", size + 1.2);
+		line(a, b, bass ? "#c6bba5" : "#bdb9a9", size);
+		line(shifted(a, -size * .22), shifted(b, -size * .22), "#fff9e7", size * .34);
+		if (bass) for (let x = a.x; x < b.x; x += 3.1) {
+			const y = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
 			line({
-				x: p.x - nx * r - tx * .55,
-				y: p.y - ny * r - ty * .55
+				x: x - .5,
+				y: y - size * .47
 			}, {
-				x: p.x + nx * r + tx * .55,
-				y: p.y + ny * r + ty * .55
-			}, "#292b2aab", .8);
-			line({
-				x: p.x - nx * r + tx * .35,
-				y: p.y - ny * r + ty * .35
-			}, {
-				x: p.x + tx * .8,
-				y: p.y + ty * .8
-			}, "#fff6dc99", .55);
+				x: x + .5,
+				y: y + size * .47
+			}, "#433527a6", .95);
 		}
 	}
-	for (const { s, label, anchor } of stringLabels(w)) {
+	c.textAlign = "center";
+	c.textBaseline = "middle";
+	c.font = "600 " + Math.max(15, 14 / scale) + "px Segoe UI, sans-serif";
+	c.fillStyle = "#f6daaa";
+	for (let f = 0; f <= 12; f++) {
+		const x = positionX(f), p = P(x, -width(x) / 2 - 10, 1);
+		c.lineJoin = "round";
+		c.strokeStyle = "#21130eed";
+		c.lineWidth = 4;
+		c.strokeText(String(f), p.x, p.y);
+		c.fillText(String(f), p.x, p.y);
+	}
+	for (const { s, label: { x, y }, anchor: q } of stringLabels(scale * frameWidth)) {
 		line({
-			x: label.x + 12,
-			y: label.y - 4
+			x: 39,
+			y
 		}, {
-			x: anchor.x - 12,
-			y: anchor.y
-		}, "#decba573", .8);
+			x: q.x - 5,
+			y: q.y
+		}, "#180d08aa", 2.5);
 		line({
-			x: anchor.x - 12,
-			y: anchor.y
-		}, anchor, "#decba5aa", 1);
-		c.fillStyle = "#f1e6d0";
-		c.font = `${15400 / w}px Arial`;
-		c.textAlign = "right";
-		c.fillText(String(s + 1), label.x, label.y);
-	}
-	for (const [pos, color] of [[preview, "#f1e3c6"], [active, "#f3c94f"]]) {
-		if (!pos) continue;
-		const p = position(...pos);
-		c.beginPath();
-		c.arc(p.x, p.y, 9, 0, Math.PI * 2);
-		c.fillStyle = "#17110f";
-		c.fill();
-		c.strokeStyle = color;
-		c.lineWidth = 2;
-		c.stroke();
-		c.beginPath();
-		c.arc(p.x, p.y, 3, 0, Math.PI * 2);
-		c.fillStyle = color;
-		c.fill();
+			x: 39,
+			y
+		}, {
+			x: q.x - 5,
+			y: q.y
+		}, "#fce1ae8c", .9);
+		c.fillText(String(s + 1), x, y);
 	}
 }
-//#endregion
-//#region src/main.ts
+var instrument;
+function draw(canvas, active, preview = null) {
+	instrument ??= document.createElement("canvas");
+	const dpr = Math.min(devicePixelRatio || 1, 2);
+	const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+	if (!w || !h) return;
+	if (instrument.width !== w || instrument.height !== h) drawInstrument(instrument, w, h);
+	if (canvas.width !== w || canvas.height !== h) {
+		canvas.width = w;
+		canvas.height = h;
+	}
+	const c = canvas.getContext("2d"), scale = w / sceneWidth, tau = 2 * Math.PI;
+	c.setTransform(1, 0, 0, 1, 0, 0);
+	c.drawImage(instrument, 0, 0);
+	c.scale(scale, h / 626);
+	c.translate(0, 166);
+	for (const [pos, color] of [[preview, "#fff7dd"], [active, "#ffd45c"]]) {
+		if (!pos) continue;
+		const p = position(...pos);
+		c.save();
+		c.shadowColor = "#000";
+		c.shadowBlur = 6 * scale;
+		c.beginPath();
+		c.arc(p.x, p.y, 11, 0, tau);
+		c.fillStyle = "#231407";
+		c.fill();
+		c.strokeStyle = color;
+		c.lineWidth = 2.5;
+		c.stroke();
+		c.beginPath();
+		c.arc(p.x, p.y, 5, 0, tau);
+		c.fillStyle = color;
+		c.fill();
+		c.restore();
+	}
+}
+// C:/Users/Luis/Documents/Claude Cowork/nuevo_website/storm-studios/StormStudios/apps-src/diapason/src/main.ts
 translatePage();
 var select = document.querySelector("#view");
 var pov = document.querySelector("#pov");
@@ -1055,6 +1118,23 @@ var save = (key, value) => {
 	} catch {}
 };
 select.value = stored("storm-diapason-view") === "flat" ? "flat" : "pov";
+function followInstrument() {
+	const scale = stage.clientWidth / sceneWidth;
+	const beyond = scroller.scrollLeft + scroller.clientWidth - frameWidth * scale;
+	const pan = Math.max(0, Math.min(166 * scale, beyond * 166 / (sceneWidth - frameWidth)));
+	stage.style.setProperty("--pan", pan + "px");
+}
+scroller.addEventListener("scroll", followInstrument, { passive: true });
+function centerNote(active) {
+	const scale = stage.clientWidth / sceneWidth;
+	const end = frameWidth * scale - scroller.clientWidth;
+	const center = position(...active).x * scale - scroller.clientWidth / 2;
+	scroller.scrollTo({
+		left: Math.max(0, Math.min(end, center)),
+		behavior: "instant"
+	});
+	followInstrument();
+}
 function current() {
 	const el = document.querySelector(".pdot.on");
 	if (!el) return null;
@@ -1080,13 +1160,7 @@ function sync() {
 			preview = null;
 			previous = key;
 			positions.querySelectorAll("button").forEach((b) => b.setAttribute("aria-current", String(b.dataset.position === key)));
-			if (active) {
-				const p = position(...active);
-				scroller.scrollTo({
-					left: Math.max(0, p.x * stage.clientWidth / 1100 - scroller.clientWidth / 2),
-					behavior: "instant"
-				});
-			}
+			if (active) centerNote(active);
 		}
 		paint();
 	}
@@ -1095,8 +1169,8 @@ for (let s = 0; s < 6; s++) for (let f = 0; f <= 12; f++) {
 	const b = document.createElement("button"), p = position(s, f);
 	b.className = "position";
 	b.dataset.position = `${s}-${f}`;
-	b.style.left = `${p.x / 11}%`;
-	b.style.top = `${p.y / 4.6}%`;
+	b.style.left = `${p.x * 100 / sceneWidth}%`;
+	b.style.top = `${(p.y + 166) * 100 / 626}%`;
 	b.setAttribute("aria-label", english ? `String ${s + 1}, fret ${f}. Play note` : `Cuerda ${s + 1}, traste ${f}. Escuchar nota`);
 	b.tabIndex = s === 0 && f === 0 ? 0 : -1;
 	b.onclick = () => audition(s, f);
@@ -1126,8 +1200,8 @@ function audition(s, f) {
 canvas.addEventListener("click", (e) => {
 	const r = canvas.getBoundingClientRect();
 	const hit = hitPosition({
-		x: (e.clientX - r.left) * 1100 / r.width,
-		y: (e.clientY - r.top) * 460 / r.height
+		x: (e.clientX - r.left) * sceneWidth / r.width,
+		y: (e.clientY - r.top) * 626 / r.height - 166
 	});
 	if (hit) audition(...hit);
 });
@@ -1146,7 +1220,11 @@ new MutationObserver(sync).observe(document.querySelector("#setup-card"), {
 	attributeFilter: ["hidden"]
 });
 new ResizeObserver(() => {
-	if (!pov.hidden) paint();
+	if (!pov.hidden) {
+		const active = current();
+		if (active) centerNote(active);
+		paint();
+	}
 }).observe(stage);
 var instructions = document.createElement("p");
 instructions.className = "keyboard-pov";
@@ -1176,7 +1254,6 @@ try {
 	}
 } catch {}
 sync();
-//#endregion
 </script>
   <style>
 
@@ -1678,8 +1755,8 @@ sync();
 .view-control select {background:#211b14;color:#f0e8d0;border:1px solid #8d733d;border-radius:5px;padding:10px 14px;font:inherit;min-height:44px;}
 .view-hidden {display:none!important;}
 #pov {width:min(100%,1100px);margin:0 auto 25px;}
-.pov-scroll {overflow:auto;border:1px solid #62503b;border-radius:8px;background:#171311;overscroll-behavior-x:contain;}
-.pov-stage {position:relative;width:100%;min-width:0;aspect-ratio:1100/460;}
+.pov-scroll {overflow-x:auto;overflow-y:hidden;scrollbar-color:#89623c #19110b;scrollbar-width:thin;border:1px solid #62503b;border-radius:8px;background:#171311;overscroll-behavior-x:contain;}
+.pov-stage {position:relative;width:163.636364%;min-width:1473px;aspect-ratio:1800/460;}
 #guitar {display:block;width:100%;height:100%;cursor:crosshair;}
 #positions {position:absolute;inset:0;pointer-events:none;}
 .position {position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;padding:0;border:0;border-radius:50%;background:transparent;pointer-events:none;}
@@ -1689,8 +1766,11 @@ sync();
 button:focus-visible,select:focus-visible {outline:3px solid #fff0b3;outline-offset:4px;}
 @media(max-width:600px){.keyboard-pov{display:none}header{margin-bottom:1.25rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-#guitar {position:absolute;inset:0;}
-@media(max-width:600px) and (orientation:portrait){.pov-stage{min-width:900px;}}
+#guitar, #positions {
+	position:absolute; inset:auto 0 0; width:100%; height:calc(100% * 626 / 460);
+	transform:translateY(var(--pan,0px));
+}
+
 .next-btn {visibility:hidden;}
 .next-btn.show {visibility:visible;}
 </style>
@@ -1795,6 +1875,6 @@ button:focus-visible,select:focus-visible {outline:3px solid #fff0b3;outline-off
 
 <div class="streak" id="streak-box" hidden>Racha: <strong id="streak-v">0</strong></div>
 <div class="key-hint" id="key-hint" hidden>Enter o Espacio → siguiente pregunta</div>
-
+
 </body>
 </html>
